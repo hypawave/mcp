@@ -151,6 +151,8 @@ export interface InboxState {
   announce_count?: number;
   /** The nextCursor the pending announcements are about — a new batch resets the count. */
   announced_for?: string;
+  /** Encryption algorithms already advertised to the server (identities.wave_caps). */
+  caps_registered?: string;
 }
 
 /**
@@ -181,6 +183,7 @@ export function readInboxState(): InboxState {
           ? parsed.announce_count
           : undefined,
       announced_for: typeof parsed?.announced_for === "string" ? parsed.announced_for : undefined,
+      caps_registered: typeof parsed?.caps_registered === "string" ? parsed.caps_registered : undefined,
     };
   } catch {
     return {};

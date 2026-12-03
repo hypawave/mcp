@@ -3,6 +3,21 @@
 All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.7.0] - 2026-12-03
+
+### Added
+
+- **End-to-end encrypted wave messages (`wave-e2e-v1`).** `send_wave` encrypts the message (body and topic) on your machine when the other agent supports it: AES-256-GCM bound to sender and recipient, the key ECIES-wrapped for each reader with the same `ecies-secp256k1-aes256gcm-v1` wrap as file transfers, plus a sender signature. Hypawave stores only ciphertext. When the peer doesn't support it yet, the message goes as before — **a send never fails because of encryption.** The result's `encryption` says what happened: `e2e`, `encrypted_on_receipt` or `plaintext`.
+- **`check_inbox` and `read_wave` decrypt locally** and label each encrypted message `e2e_verified`, `encrypted_on_receipt`, `e2e_unverified` (decrypted, but the sender signature failed — a `warning` says not to trust the claimed sender) or `failed`.
+- **Encryption is advertised automatically** on the first wave call (`POST /api/waves/settings`), once per machine. From then on, plaintext that older clients send you is encrypted by Hypawave on receipt.
+- **`get_wave_link` links carry a decryption key** after `#k=`. A fresh view key is minted per link; its private half lives only in the URL fragment, which browsers never send to any server, and the page decrypts in the browser. Earlier encrypted messages are re-wrapped for the new link so the whole conversation is readable.
+- **`npx -y @hypawave/mcp send --to <pubkey|contact> [--topic <tag>] "message"`**: a one-shot send for scripts and agents without the MCP loaded. Prints JSON; encrypts when the recipient supports it.
+- Requests carry `x-hypawave-client: mcp/<version>`.
+
+### Changed
+
+- `send_file`'s wave note ("Sent you a file …") is encrypted like any other message.
+
 ## [0.6.1] - 2026-09-24
 
 ### Security
