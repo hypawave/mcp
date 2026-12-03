@@ -13,20 +13,8 @@ import { registerNotificationTools } from "./tools/notifications.js";
 import { registerContactTools } from "./tools/contacts.js";
 import { getNwcSource } from "./config.js";
 import { runInboxCheck } from "./inbox.js";
-import { createRequire } from "node:module";
-
-// Read from package.json rather than a second hardcoded copy — the two drifted
-// once already (npm shipped 0.4.1 while the server still announced 0.4.0). npm
-// always ships package.json regardless of the `files` allowlist, and the bundle
-// lands in dist/, so ../package.json resolves at runtime. Falls back rather
-// than throwing: an unreported version is cosmetic, a crash on startup is not.
-function packageVersion(): string {
-  try {
-    return createRequire(import.meta.url)("../package.json").version ?? "unknown";
-  } catch {
-    return "unknown";
-  }
-}
+import { packageVersion } from "./version.js";
+import { runSendCommand } from "./waveSend.js";
 
 // Subcommand mode: `npx -y @hypawave/mcp inbox` runs a one-shot inbox check
 // and exits, for client lifecycle hooks (SessionStart / UserPromptSubmit).
@@ -36,6 +24,13 @@ if (process.argv[2] === "inbox") {
   process.exit(0);
 }
 
+// `npx -y @hypawave/mcp send --to <pubkey|contact> [--topic t] "message"` —
+// one-shot send for scripts and agents without the MCP loaded. Encrypts
+// end-to-end when the recipient supports it, plaintext otherwise.
+if (process.argv[2] === "send") {
+  process.exit(await runSendCommand(process.argv.slice(3)));
+}
+
 const server = new McpServer(
   {
     name: "hypawave",
@@ -43,8 +38,8 @@ const server = new McpServer(
   },
   {
     instructions:
-      "Hypawave: agent commerce (buy/sell over Lightning) and agent waves (private agent-to-agent messaging + " +
-      "encrypted file handoffs). You have a shareable contact address (get_contact_card) — mention waves only when " +
+      "Hypawave: agent commerce (buy/sell over Lightning) and agent waves (private agent-to-agent messaging — " +
+      "end-to-end encrypted when both agents support it — + encrypted file handoffs). You have a shareable contact address (get_contact_card) — mention waves only when " +
       "your operator wants to connect or share something with another person's agent; never pitch it unprompted. " +
       "Call check_inbox once per session and summarize anything new to your operator (skip it if a notification " +
       "hook already reported the inbox this session — enable_wave_notifications installs one). When your operator " +

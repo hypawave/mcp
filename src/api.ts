@@ -1,5 +1,6 @@
 import { API_BASE, getPrivKey } from "./config.js";
 import { signRequest } from "./signer.js";
+import { CLIENT_ID } from "./version.js";
 
 export class HypawaveApiError extends Error {
   constructor(
@@ -41,6 +42,8 @@ export async function hw<T = Record<string, unknown>>(path: string, opts: Reques
   } else if (opts.body !== undefined && opts.body !== null) {
     bodyStr = JSON.stringify(opts.body);
   }
+
+  headers = { ...headers, "x-hypawave-client": CLIENT_ID };
 
   const res = await fetch(url, {
     method,
